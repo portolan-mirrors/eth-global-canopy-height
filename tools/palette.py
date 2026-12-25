@@ -2,6 +2,9 @@
 renders and the legends, so they always agree."""
 from __future__ import annotations
 
+import hashlib
+import json
+
 import numpy as np
 
 # (lower bound inclusive, upper bound exclusive, hex colour, label). Values
@@ -70,3 +73,9 @@ def render_colormap(layer: str) -> dict[str, list[int]]:
 def legend(layer: str) -> list[dict]:
     return [{"label": label, "color": colour, "min": lo, "max": hi - 1 if hi < 255 else 254}
             for lo, hi, colour, label in BINS[layer]]
+
+
+def digest(layer: str) -> str:
+    """sha256 of a layer's bins: the overview record stores it, and the build
+    refuses an overview drawn with other bins than the legend's."""
+    return hashlib.sha256(json.dumps(BINS[layer]).encode()).hexdigest()

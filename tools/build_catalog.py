@@ -23,7 +23,7 @@ from common import (CATALOG, CONTACT, COG, COPY_HTTPS, COPY_ISSUE, COPY_REPO, DO
                     LAYERS, NODATA, PAPER_DOI, PIXEL, PORTOLAN_SCHEMA, PROJECT, PUBLIC, RECORD,
                     REPO, SHARE, STATE, TILE_PX, BROWSER, multihash, read_json,
                     sha256_file, tile_origin, write_json)
-from palette import legend, render_colormap  # noqa: E402
+from palette import digest, legend, render_colormap  # noqa: E402
 
 CID = "canopy-height-2020"
 ROOT_ID = "eth-global-canopy-height"
@@ -499,6 +499,12 @@ def build(from_published: bool = False) -> None:
                if set(v) != set(LAYERS) or not all(v[layer].get("sha256") for layer in LAYERS)]
     if missing:
         raise SystemExit(f"{len(missing)} tiles lack a layer or a sha256, e.g. {missing[:3]}")
+    stale = [layer for layer, ov in state.get("overviews", {}).items()
+             if ov.get("palette") != digest(layer)]
+    if stale:
+        raise SystemExit(f"the {', '.join(stale)} overviews were drawn with other bins than "
+                         "tools/palette.py; rerun tools/make_overview.py colour (or a forced "
+                         "sync) so the overviews match the legends")
     cdir = CATALOG / CID
     for sub in cdir.glob("[ns][0-9][0-9][ew][0-9][0-9][0-9]"):
         shutil.rmtree(sub)

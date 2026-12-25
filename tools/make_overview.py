@@ -39,7 +39,7 @@ from rasterio.windows import Window
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import COPY_HTTPS, LAYERS, NODATA, STATE, read_json, sha256_file, tile_origin, write_json  # noqa: E402
-from palette import lut_for  # noqa: E402
+from palette import digest, lut_for  # noqa: E402
 
 LEVEL = 4            # internal overview index: 36000 / 2**5 = 1125 px
 PX = 1125
@@ -206,7 +206,7 @@ def colour(scratch: Path, out_dir: Path, layer: str) -> dict:
         shape, tr = [ds.height, ds.width], list(ds.transform)[:6]
     print(f"{layer}: {out} {out.stat().st_size:,} bytes, {shape}", flush=True)
     return {"size": out.stat().st_size, "sha256": sha256_file(out),
-            "shape": shape, "transform": tr, "zoom": ZOOM,
+            "shape": shape, "transform": tr, "zoom": ZOOM, "palette": digest(layer),
             "histogram": {str(v): int(c) for v, c in enumerate(counts)
                           if c and v != NODATA}}
 

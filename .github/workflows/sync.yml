@@ -40,6 +40,9 @@ concurrency:
 
 jobs:
   sync:
+    # Only main publishes. A dispatch from another branch may still do a
+    # dry run.
+    if: github.ref == 'refs/heads/main' || inputs.dry_run
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     permissions:
@@ -47,8 +50,6 @@ jobs:
       id-token: write
     outputs:
       changed: ${{ steps.detect.outputs.changed }}
-    env:
-      SYNC_SCRATCH: ${{ runner.temp }}/sync
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -74,6 +75,7 @@ jobs:
         id: detect
         env:
           FORCE: ${{ inputs.force && '--force' || '' }}
+          SYNC_SCRATCH: ${{ runner.temp }}/sync
         run: python tools/sync.py $FORCE
 
       - name: Gate the rebuilt tree
@@ -89,6 +91,7 @@ jobs:
             catalog/catalog.json
             catalog/README.md
             catalog/AGENTS.md
+            catalog/_assets/icon.png
             catalog/canopy-height-2020/collection.json
             catalog/canopy-height-2020/README.md
             catalog/canopy-height-2020/AGENTS.md
@@ -150,7 +153,9 @@ jobs:
             fi
           }
           guard HEAD
-          cp -r "$RUNNER_TEMP/tracked/catalog/." catalog/
+          # upload-artifact roots the files at their common directory,
+          # catalog/, so the artifact's top level is catalog's contents.
+          cp -r "$RUNNER_TEMP/tracked/." catalog/
           git add catalog/
           if git diff --cached --quiet; then
             echo "tracked metadata unchanged"

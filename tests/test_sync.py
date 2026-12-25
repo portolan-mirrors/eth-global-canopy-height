@@ -40,6 +40,7 @@ def run_build(share, copy, manifest):
                                          "tiles": share}
     upstream.copy_listing = lambda: copy
     upstream.copy_manifest = lambda: manifest
+    upstream.producer_docs = lambda: {"README.txt": "b" * 64, "LICENSE.txt": "c" * 64}
     return upstream.build_state()
 
 

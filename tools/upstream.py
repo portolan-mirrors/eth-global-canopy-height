@@ -8,7 +8,9 @@ Three listings, all anonymous and cheap:
 * the Boettiger Lab's copy on the NRP S3 endpoint, by ListObjectsV2 (six
   pages): key, size, ETag and LastModified of every tile;
 * the copy's own manifest TSVs (33 small files), which give the sha256 that
-  the Boettiger Lab computed for every tile when it downloaded it.
+  the Boettiger Lab computed for every tile when it downloaded it;
+* the producer's README.txt and LICENSE.txt (two small files), which must
+  match the copies in tools/producer/ that the catalog republishes.
 
 The state is written only when the copy holds every producer tile at the
 producer's size and the manifest gives a sha256 for each. Any difference stops
@@ -33,8 +35,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (COPY_BUCKET, COPY_ENDPOINT, COPY_HTTPS, COPY_MANIFEST_PREFIX,  # noqa: E402
-                    COPY_PREFIX, LAYERS, SHARE_TOKEN, STATE, TILE_COUNT, TILE_RE, WEBDAV,
+                    COPY_PREFIX, LAYERS, ROOT, SHARE_TOKEN, STATE, TILE_COUNT, TILE_RE, WEBDAV,
                     copy_key, read_json, write_json)
+
+PRODUCER_DIR = ROOT / "tools" / "producer"
 
 DAV = {"d": "DAV:"}
 UA = "portolan-mirrors-eth-global-canopy-height/1.0"
@@ -152,8 +156,33 @@ def copy_manifest() -> dict[str, str]:
     return out
 
 
+PRODUCER_DOCS = ("README.txt", "LICENSE.txt")
+
+
+def producer_docs() -> dict[str, str]:
+    """sha256 of the producer's README.txt and LICENSE.txt, which the catalog
+    republishes from tools/producer/. Stops when the share's copy differs,
+    so an edited licence or citation is reviewed rather than replaced by the
+    old text."""
+    auth = b64encode(f"{SHARE_TOKEN}:".encode()).decode()
+    out, changed = {}, []
+    for name in PRODUCER_DOCS:
+        body = http(f"{WEBDAV}/{name}", headers={"Authorization": f"Basic {auth}"})
+        time.sleep(PAUSE)
+        out[name] = hashlib.sha256(body).hexdigest()
+        local = PRODUCER_DIR / name
+        if not local.exists() or hashlib.sha256(local.read_bytes()).hexdigest() != out[name]:
+            changed.append(name)
+    if changed:
+        raise SystemExit(f"the producer's {', '.join(changed)} differ from tools/producer/: "
+                         "read the new text, update tools/producer/ and the docs that quote it, "
+                         "then rerun")
+    return out
+
+
 def build_state() -> dict:
     producer = producer_listing()
+    docs = producer_docs()
     copy = copy_listing()
     manifest = copy_manifest()
     problems: list[str] = []
@@ -198,7 +227,8 @@ def build_state() -> dict:
                          + "\n  ".join(problems[:20]))
     return {
         "synced": now(),
-        "producer": {"signal": producer["signal"], "files": producer["files"]},
+        "producer": {"signal": producer["signal"], "files": producer["files"],
+                     "docs_sha256": docs},
         "copy": {"digest": listing_digest(copy), "objects": len(copy)},
         "tiles": tiles,
     }
