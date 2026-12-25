@@ -175,7 +175,8 @@ jobs:
   # One open issue per failure streak, closed by the next clean run.
   report:
     needs: [sync, commit]
-    if: always() && !inputs.dry_run
+    # Only a sync that ran may open or close the issue: a branch dispatch skips it.
+    if: always() && !inputs.dry_run && needs.sync.result != 'skipped'
     runs-on: ubuntu-24.04
     permissions:
       issues: write
