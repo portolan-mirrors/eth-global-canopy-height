@@ -28,47 +28,87 @@ Files between `ops-sync` markers are synced from [portolan-ops](https://github.c
 One canonical home per fact. If a value like a color, URL, or policy line exists in portolan-ops, link to it rather than copying it.
 <!-- ops-sync:end -->
 
-## This Repository
+# ETH Global Canopy Height 2020: git-backed Portolan catalog
 
-A template for a git-backed Portolan catalog. Repositories created from it
-inherit everything here, so a mistake in this file propagates.
+The tools and the tracked metadata of a Portolan catalog of the ETH Global
+Canopy Height 2020 map at 10 m (Lang et al. 2023), published to Source
+Cooperative at `s3://portolan-mirrors/eth-global-canopy-height` and served at
+<https://data.source.coop/portolan-mirrors/eth-global-canopy-height/catalog.json>.
+Tracking issue: [portolan-data#207](https://github.com/portolan-sdi/portolan-data/issues/207).
+Contact: nissim@radiant.earth.
 
-### The publish boundary
+### Where the bytes are
 
-`catalog/` is the published catalog. Everything in it is published, and
-nothing outside it ever is. Do not move a file into `catalog/` to make it
-publish, and do not add a path outside `publish_dir` to `tools/publish.py`.
-The boundary is the only thing standing between a scratch file and a public
-bucket, and it holds because it is structural rather than a list of
-exclusions.
+The producer's tiles (2,651 height and 2,651 standard deviation COGs, 692.9 GB)
+are on ETH Zurich's libdrive share, which sends no CORS headers. The items link
+the Boettiger Lab's byte-for-byte copy on the NRP S3 endpoint
+(`https://s3-west.nrp-nautilus.io/public-land-cover/canopy-height-2020/`),
+which sends CORS headers and answers range requests. This catalog uploads no
+tile. It hosts the metadata, `items.parquet`, the three overview COGs (built
+here), the styles, the thumbnail, and copies of the producer's README.txt and
+LICENSE.txt.
 
-### Data never enters git
+`tools/upstream.py` lists the share (WebDAV) and the copy (S3), and reads the
+copy's sha256 manifest. It stops unless every share file is in the copy at the
+same size, with a sha256. `tools/verify_sample.py` streams a random sample from
+both hosts and compares hashes; it runs by hand (it is slow on purpose, the
+share is a university file server: one request at a time).
 
-Never commit a GeoParquet, COG, PMTiles, Zarr, or COPC file. If a gate needs
-bytes to check, generate them in CI. Git keeps every version of a binary
-forever and deleting it later reclaims nothing.
+### When the copy lags
 
-### The conformance allow-list
+If the producer publishes a new version, the copy may not have it yet, and
+`tools/upstream.py` fails with the list of tiles that differ. The sync then
+opens a "Scheduled sync failed" issue and publishes nothing. Ask the Boettiger
+Lab ([data-workflows](https://github.com/boettiger-lab/data-workflows)) to
+refresh the copy. Do not copy the tiles to Source Cooperative without an
+approval: the release is 693 GB.
 
-`ACCEPTED` in `tests/test_conformance.py` ships empty. Never add an entry
-without a matching row in `docs/conformance.md` giving the rule, where it
-fires, why it is accepted, and the issue tracking its removal.
+### Edit the generator, not its output
 
-### Published agent guides
+`tools/build_catalog.py` writes every STAC object, README.md and AGENTS.md
+under `catalog/`, from `work/state/tiles.json` and the prose in
+`tools/catalog_text.py`. The colour bins are in `tools/palette.py` (one table
+for the overviews, the item renders and the legends). `tools/make_overview.py`
+builds the overviews and `tools/make_thumbnail.py` the thumbnail. Item JSON,
+the subcatalogs, `items.parquet` and the overviews are git-ignored.
 
-Every claim in a `catalog/**/AGENTS.md` is either quoted from a source or
-measured from the data. An invented join key or column name produces a
-confident wrong answer that nothing downstream catches.
+### State
 
-### The links back to this repository
+`work/state/tiles.json` holds both listings, the sha256 of every tile, the
+overviews' digests and histograms, and the sample check. It is published at
+`sync/state.json`. `tools/build_catalog.py --from-published` rebuilds the tree
+from it. Never hand-edit it.
 
-`catalog/catalog.json` ships a `vcs` link and an `issues` link. Both hrefs are
-setup placeholders, so `tests/test_setup.py` catches a half-edited repository.
-The Portolan spec recommends these two links for a git-backed catalog. See
-[git-backed catalogs](https://github.com/portolan-sdi/portolan-spec/blob/main/specs/best-practices/git-backed-catalogs.md),
-which merged in August 2026.
+### Rebuild from scratch (about 15 minutes, 40 GB of memory)
 
-Keep both hrefs absolute. The repository sits outside the published catalog,
-so a relative href resolves against the public base URL. Each placeholder
-holds a `://`, because `tests/test_links.py` treats an href without one as a
-path and looks for it on disk.
+```bash
+.venv/bin/python tools/upstream.py
+.venv/bin/python tools/verify_sample.py --n 20 --seed 207 --out work/state/verify.json
+systemd-run --user --scope -p MemoryMax=40G .venv/bin/python tools/make_overview.py grid \
+  --scratch /scratch/work/eth-global-canopy-height
+systemd-run --user --scope -p MemoryMax=40G .venv/bin/python tools/make_overview.py render \
+  --scratch /scratch/work/eth-global-canopy-height --out catalog/canopy-height-2020
+.venv/bin/python tools/make_thumbnail.py
+.venv/bin/python tools/build_catalog.py
+.venv/bin/python tests/run_all.py
+```
+
+### Publishing
+
+CI publishes: `.github/workflows/publish.yml` on every push to main (while that
+commit is the tip), and `.github/workflows/sync.yml` weekly after a change
+upstream, both with the org's OIDC role. To publish by hand from the VM:
+
+```bash
+env -u AWS_PROFILE .venv/bin/python tools/publish.py --via-proxy --confirm \
+  && env -u AWS_PROFILE .venv/bin/python tools/publish_state.py --via-proxy --confirm
+```
+
+`tools/publish.py` runs `tools/preflight.py` first, uploads only changed files
+and never deletes. This repository does not use `portolan push`.
+
+### Validation
+
+`python3 tests/run_all.py` after a build. `tests/test_doc_queries.py` runs the
+documented queries (published URLs, or `DOCS_BASE=catalog` before a publish).
+Do not run `portolan check` with the data scope: it would read every tile.
