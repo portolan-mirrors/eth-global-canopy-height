@@ -222,12 +222,12 @@ def collection_readme(state: dict, index_bytes: int | None = None) -> str:
         "",
         "## Quickstart",
         "",
-        "Find the tile under a point in the index, then read the height there with one "
-        "range request. The [agent guide](AGENTS.md) has the columns, the quirks and more "
-        "recipes.",
+        "Find the tile under a point in the index, then read the height there with range "
+        "requests (the COG header and one block, not the whole tile). 255 is no data. The "
+        "[agent guide](AGENTS.md) has the columns, the quirks and more recipes.",
         "",
         "```python",
-        "import duckdb, rasterio",
+        "import duckdb, numpy as np, rasterio",
         f"lon, lat = {EX_LON}, {EX_LAT}  # central Gabon",
         "[(href,)] = duckdb.sql(f\"\"\"",
         "    SELECT assets.height.href",
@@ -235,7 +235,8 @@ def collection_readme(state: dict, index_bytes: int | None = None) -> str:
         "    WHERE bbox.xmin <= {lon} AND bbox.xmax > {lon} AND bbox.ymin <= {lat} AND bbox.ymax > {lat}",
         "\"\"\").fetchall()",
         "with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR'), rasterio.open(href) as src:",
-        "    print(href.rsplit('/', 1)[1], next(src.sample([(lon, lat)]))[0], 'm')",
+        "    value = next(src.sample([(lon, lat)], masked=True))[0]",
+        "    print(href.rsplit('/', 1)[1], 'no data' if value is np.ma.masked else f'{value} m')",
         "```",
         "",
         "## What the layers mean",
