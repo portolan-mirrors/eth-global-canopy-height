@@ -1,0 +1,68 @@
+{
+  "version": 8,
+  "name": "Predictive standard deviation of canopy height",
+  "metadata": {
+    "portolan:description": "Predictive standard deviation of canopy height from the collection's RGBA overview COG, in the legend's bins; no data is transparent. The overview is the low-zoom tier, to zoom 9 (about 306 m). Above it the 10 m pixels are the items' COGs: each item page draws its tile with the same bins (the item's `renders`), and a collection-wide mosaic is keyed by `items.parquet`. Needs maplibre-cog-protocol for cog:// sources.",
+    "portolan:legend": [
+      {
+        "label": "0 to 1 m",
+        "color": "#fcf6bf"
+      },
+      {
+        "label": "2 to 3 m",
+        "color": "#fdd18d"
+      },
+      {
+        "label": "4 to 5 m",
+        "color": "#fba16a"
+      },
+      {
+        "label": "6 to 7 m",
+        "color": "#ef6a5c"
+      },
+      {
+        "label": "8 to 9 m",
+        "color": "#cf4370"
+      },
+      {
+        "label": "10 to 14 m",
+        "color": "#9b2f80"
+      },
+      {
+        "label": "15 m and more",
+        "color": "#5a167c"
+      }
+    ]
+  },
+  "sources": {
+    "basemap": {
+      "type": "raster",
+      "tileSize": 256,
+      "attribution": "Esri, HERE, Garmin, (c) OpenStreetMap contributors",
+      "tiles": [
+        "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+      ]
+    },
+    "sd": {
+      "type": "raster",
+      "tileSize": 256,
+      "url": "cog://https://data.source.coop/portolan-mirrors/eth-global-canopy-height/canopy-height-2020/overview-sd.tif",
+      "attribution": "ETH Global Canopy Height 2020 (Lang et al. 2023), CC BY 4.0"
+    }
+  },
+  "layers": [
+    {
+      "id": "basemap",
+      "type": "raster",
+      "source": "basemap"
+    },
+    {
+      "id": "sd",
+      "type": "raster",
+      "source": "sd",
+      "paint": {
+        "raster-resampling": "nearest"
+      }
+    }
+  ]
+}

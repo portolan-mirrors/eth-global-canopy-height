@@ -248,6 +248,8 @@ def overview_asset(layer: str, ov: dict) -> dict:
         ) + (" to the legend's colours (8-bit RGBA, alpha 0 where there is no data). A "
              "picture for maps; the values are in the tiles. Built by "
              "`tools/make_overview.py`."),
+        "start_datetime": START,
+        "end_datetime": END,
         "file:size": ov["size"],
         "file:checksum": multihash(ov["sha256"]),
         "proj:code": "EPSG:3857",
@@ -268,8 +270,14 @@ def style_for(layer: str) -> dict:
         "metadata": {
             "portolan:description": (
                 f"{VIEWS[layer]} from the collection's RGBA overview COG, in the "
-                "legend's bins; no data is transparent. The overview is about 306 m; open an "
-                "item for the 10 m tile. Needs maplibre-cog-protocol for cog:// sources."),
+                "legend's bins; no data is transparent. The overview is the low-zoom tier, "
+                "to zoom 9 (about 306 m). " + (
+                    "Above it the 10 m pixels are the items' COGs: each item page draws its "
+                    "tile with the same bins (the item's `renders`), and a collection-wide "
+                    "mosaic is keyed by `items.parquet`. " if layer != "relsd" else
+                    "There is no 10 m tile of this ratio: compute it from an item's height "
+                    "and sd assets, as the agent guide shows. ") +
+                "Needs maplibre-cog-protocol for cog:// sources."),
             "portolan:legend": [{"label": b["label"], "color": b["color"]}
                                 for b in legend(layer)],
         },

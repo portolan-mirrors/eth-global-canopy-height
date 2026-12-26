@@ -276,8 +276,10 @@ def collection_readme(state: dict) -> str:
         "Biases the paper names:",
         "",
         "- Low vegetation reads high: \"a slight overestimation of low canopy heights\" is "
-        "\"the price we pay for improving the performance on tall canopies\". Filtering by "
-        "relative standard deviation removes some of it.",
+        "\"the price we pay for improving the performance on tall canopies\". The paper's "
+        "mitigation: \"the tendency to overestimate some of the low vegetation <5 m can also "
+        "be removed by using our estimated uncertainty to filter out, for example, the 20% of "
+        "validation points with the highest relative standard deviation\".",
         "- Built-up areas, snow, ice and permanent water are masked (nodata), so a sum over "
         "a region leaves them out.",
         "",
@@ -428,8 +430,10 @@ def collection_agents(state: dict) -> str:
         f"FROM read_parquet('{ITEMS}');",
         "```",
         "",
-        "Height and its uncertainty at one point, and the height with the uncertain pixels "
-        "removed, with range reads of a small window:",
+        "Height and its uncertainty at one point, and the height without the pixels whose "
+        "relative uncertainty (sd / height, the ratio of the `relsd` style) is 50% or more, "
+        "with range reads of a small window. The 50% cut is this example's choice, not the "
+        "producer's:",
         "",
         "```python",
         "import numpy as np, rasterio",

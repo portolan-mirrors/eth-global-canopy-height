@@ -1,37 +1,39 @@
-# AGENTS.md — Example Catalog
+# Agent guide: ETH Global Canopy Height 2020
 
-Guidance for AI agents and automated clients working with this catalog.
+Every claim here is quoted from a named source or measured from the data. The recipes run in this catalog's tests. The collection guide, [canopy-height-2020/AGENTS.md](canopy-height-2020/AGENTS.md), has the columns, the quirks and more recipes.
 
-**One rule survives every edit to this file.** Every claim here is either quoted
-from a source or measured from the data. If you cannot point at where a fact
-came from, it does not belong in this file. An agent acting on an invented join
-key or an invented column name produces a confident wrong answer, and nothing
-downstream catches it.
+## Layout
 
-## What this catalog holds
+- One collection, `canopy-height-2020`. Its items are the producer's 3 x 3 degree tiles, 2,651 of them, grouped into 60 x 60 degree macrotiles and 12 x 12 degree blocks (subcatalogs that only group).
+- Each item has two assets: `height` (canopy top height, m) and `sd` (predictive standard deviation, m). Both are uint8 COGs in EPSG:4326 at 1/12000 degree, with nodata 255.
+- `items.parquet` (stac-geoparquet) indexes every item. Query it rather than crawling the item JSON.
+- The asset hrefs point at the Boettiger Lab's copy on `https://s3-west.nrp-nautilus.io/public-land-cover/` (CORS, range reads), not at Source Cooperative. That copy is byte for byte the producer's files.
 
-TODO(setup): the collections, and what each one covers. Name the public root
-URL so a client that arrived here by another route can orient itself.
+## Find the tile for a place
 
-## How to read it
+```sql
+INSTALL spatial; LOAD spatial;
+SELECT id, assets.height.href AS height, assets.sd.href AS sd
+FROM read_parquet('https://data.source.coop/portolan-mirrors/eth-global-canopy-height/canopy-height-2020/items.parquet')
+WHERE bbox.xmin <= 11.6 AND bbox.xmax > 11.6
+  AND bbox.ymin <= -0.2 AND bbox.ymax > -0.2;
+```
 
-TODO(setup): one worked query per format you publish, each one run against the
-published files before it was written down.
+## Read pixels with range requests
 
-## Join keys
+Read only the window you need. GDAL fetches the COG header and the blocks that cover the window, not the whole tile.
 
-TODO(setup): the columns that join collections to each other, and their types.
-State which side is unique. If no two collections join, say that instead.
-
-## Quirks that produce silently wrong answers
-
-TODO(setup): the traps. A projection that is not WGS84, so lengths come out in
-feet. A column whose name differs from the one the source documentation uses. A
-category field with inconsistent casing. A geometry column that GDAL names
-`geometry_bbox` where the query you copied says `bbox`. These are the entries
-that earn this file, so write them as you find them.
-
-## Structure
-
-Assets and structural links resolve relative to the object that carries them.
-Catalogs here carry no `self` link, so a client tracks its own location.
+```python
+import rasterio
+from rasterio.windows import from_bounds
+base = 'https://s3-west.nrp-nautilus.io/public-land-cover/canopy-height-2020'
+env = dict(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR')
+lon, lat = 11.6, -0.2
+with rasterio.Env(**env):
+    for layer, name in (('height', 'ETH_GlobalCanopyHeight_10m_2020_S03E009_Map.tif'),
+                        ('sd', 'ETH_GlobalCanopyHeight_10m_2020_S03E009_Map_SD.tif')):
+        with rasterio.open(f'{base}/{layer}/tiles/{name}') as src:
+            w = from_bounds(lon - 0.01, lat - 0.01, lon + 0.01, lat + 0.01, src.transform)
+            a = src.read(1, window=w, masked=True)
+            print(layer, a.shape, 'mean', round(float(a.mean()), 1), 'm')
+```

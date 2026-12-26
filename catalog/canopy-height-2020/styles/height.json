@@ -1,0 +1,76 @@
+{
+  "version": 8,
+  "name": "Canopy top height",
+  "metadata": {
+    "portolan:description": "Canopy top height from the collection's RGBA overview COG, in the legend's bins; no data is transparent. The overview is the low-zoom tier, to zoom 9 (about 306 m). Above it the 10 m pixels are the items' COGs: each item page draws its tile with the same bins (the item's `renders`), and a collection-wide mosaic is keyed by `items.parquet`. Needs maplibre-cog-protocol for cog:// sources.",
+    "portolan:legend": [
+      {
+        "label": "0 m (no canopy)",
+        "color": "#f3efdc"
+      },
+      {
+        "label": "1 to 4 m",
+        "color": "#dfe6a8"
+      },
+      {
+        "label": "5 to 9 m",
+        "color": "#b5d47e"
+      },
+      {
+        "label": "10 to 14 m",
+        "color": "#80bc63"
+      },
+      {
+        "label": "15 to 19 m",
+        "color": "#4ea24f"
+      },
+      {
+        "label": "20 to 24 m",
+        "color": "#2a8641"
+      },
+      {
+        "label": "25 to 29 m",
+        "color": "#146a36"
+      },
+      {
+        "label": "30 to 39 m",
+        "color": "#08502b"
+      },
+      {
+        "label": "40 m and more",
+        "color": "#03301b"
+      }
+    ]
+  },
+  "sources": {
+    "basemap": {
+      "type": "raster",
+      "tileSize": 256,
+      "attribution": "Esri, HERE, Garmin, (c) OpenStreetMap contributors",
+      "tiles": [
+        "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+      ]
+    },
+    "height": {
+      "type": "raster",
+      "tileSize": 256,
+      "url": "cog://https://data.source.coop/portolan-mirrors/eth-global-canopy-height/canopy-height-2020/overview-height.tif",
+      "attribution": "ETH Global Canopy Height 2020 (Lang et al. 2023), CC BY 4.0"
+    }
+  },
+  "layers": [
+    {
+      "id": "basemap",
+      "type": "raster",
+      "source": "basemap"
+    },
+    {
+      "id": "height",
+      "type": "raster",
+      "source": "height",
+      "paint": {
+        "raster-resampling": "nearest"
+      }
+    }
+  ]
+}

@@ -2,15 +2,22 @@
   "type": "Catalog",
   "stac_version": "1.1.0",
   "stac_extensions": [
-    "https://schemas.portolan-sdi.org/portolan/v0.2.0/schema.json"
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
   ],
-  "id": "example-catalog",
-  "title": "Example Catalog",
-  "description": "TODO(setup): one or two sentences saying what this catalog holds, who produced the data, and who it is for. A person and an agent both read this first.",
+  "id": "eth-global-canopy-height",
+  "title": "ETH Global Canopy Height 2020",
+  "description": "A Portolan catalog of the [ETH Global Canopy Height 2020](https://langnico.github.io/globalcanopyheight/) map: canopy top height at 10 m for the land surface, made by the EcoVision Lab at ETH Zurich from Sentinel-2 images and GEDI lidar, with a per-pixel predictive standard deviation. One collection of 2,651 items, one per 3 x 3 degree tile, each with a height and a standard deviation cloud-optimized GeoTIFF that browsers can read. Read the [agent guide](AGENTS.md) before you query.",
+  "updated": "2026-12-25T22:53:10Z",
   "links": [
     {
       "rel": "root",
       "href": "./catalog.json",
+      "type": "application/json",
+      "title": "ETH Global Canopy Height 2020"
+    },
+    {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/eth-global-canopy-height/catalog.json",
       "type": "application/json"
     },
     {
@@ -26,14 +33,40 @@
       "title": "Catalog agent guide"
     },
     {
+      "rel": "icon",
+      "href": "./_assets/icon.png",
+      "type": "image/png",
+      "title": "Catalog icon (a canopy profile in the legend's colours)"
+    },
+    {
+      "rel": "child",
+      "href": "./canopy-height-2020/collection.json",
+      "type": "application/json",
+      "title": "Global canopy height 2020, 10 m (ETH, Lang et al. 2023)"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/eth-global-canopy-height/catalog.json",
+      "type": "text/html",
+      "title": "Open in the data browser"
+    },
+    {
       "rel": "vcs",
-      "href": "https://github.com/TODO(setup)",
+      "href": "https://github.com/portolan-mirrors/eth-global-canopy-height",
+      "type": "text/html",
       "title": "Source repository"
     },
     {
       "rel": "issues",
-      "href": "https://github.com/TODO(setup)/issues",
-      "title": "Issue tracker"
+      "href": "https://github.com/portolan-mirrors/eth-global-canopy-height/issues",
+      "type": "text/html",
+      "title": "Report a problem"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/eth-global-canopy-height",
+      "type": "text/html",
+      "title": "Hosting repository on Source Cooperative"
     }
   ]
 }

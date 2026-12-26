@@ -1,0 +1,64 @@
+{
+  "version": 8,
+  "name": "Relative uncertainty (standard deviation as a share of height)",
+  "metadata": {
+    "portolan:description": "Relative uncertainty (standard deviation as a share of height) from the collection's RGBA overview COG, in the legend's bins; no data is transparent. The overview is the low-zoom tier, to zoom 9 (about 306 m). There is no 10 m tile of this ratio: compute it from an item's height and sd assets, as the agent guide shows. Needs maplibre-cog-protocol for cog:// sources.",
+    "portolan:legend": [
+      {
+        "label": "under 10%",
+        "color": "#2c7bb6"
+      },
+      {
+        "label": "10 to 19%",
+        "color": "#abd9e9"
+      },
+      {
+        "label": "20 to 39%",
+        "color": "#ffffbf"
+      },
+      {
+        "label": "40 to 69%",
+        "color": "#fdae61"
+      },
+      {
+        "label": "70 to 99%",
+        "color": "#f46d43"
+      },
+      {
+        "label": "100% and more",
+        "color": "#a50026"
+      }
+    ]
+  },
+  "sources": {
+    "basemap": {
+      "type": "raster",
+      "tileSize": 256,
+      "attribution": "Esri, HERE, Garmin, (c) OpenStreetMap contributors",
+      "tiles": [
+        "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+      ]
+    },
+    "relsd": {
+      "type": "raster",
+      "tileSize": 256,
+      "url": "cog://https://data.source.coop/portolan-mirrors/eth-global-canopy-height/canopy-height-2020/overview-relsd.tif",
+      "attribution": "ETH Global Canopy Height 2020 (Lang et al. 2023), CC BY 4.0"
+    }
+  },
+  "layers": [
+    {
+      "id": "basemap",
+      "type": "raster",
+      "source": "basemap"
+    },
+    {
+      "id": "relsd",
+      "type": "raster",
+      "source": "relsd",
+      "paint": {
+        "raster-resampling": "nearest"
+      }
+    }
+  ]
+}
