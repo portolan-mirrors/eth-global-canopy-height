@@ -27,8 +27,10 @@ S3 list calls), and compares both with the published state,
 relists both, stops with an issue if the copy no longer matches the share,
 and otherwise rebuilds the overviews, the thumbnail and the tree, gates them,
 publishes the catalog and then the state, and commits the tracked files the
-rebuild rewrote. It authenticates with the organization's OIDC role; the
-repository holds no secret.
+rebuild rewrote. Every run, changed or not, ends with the documented SQL,
+Python and bash recipes against the published catalog
+(`tests/test_doc_queries.py`). It authenticates with the organization's OIDC
+role; the repository holds no secret.
 
 `.github/workflows/publish.yml` republishes the metadata on every push to
 main, rebuilt from the published state.

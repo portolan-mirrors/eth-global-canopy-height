@@ -118,6 +118,13 @@ jobs:
         if: steps.detect.outputs.changed == 'true' && !inputs.dry_run
         run: python tools/publish_state.py --confirm
 
+      # Every run, changed or not: the documented SQL, Python and bash
+      # recipes against the published catalog and the copy's tiles, so a
+      # broken recipe or a moved copy fails the weekly run and opens the
+      # sync issue.
+      - name: Run the documented queries against the publication
+        run: python tests/test_doc_queries.py
+
   commit:
     needs: sync
     if: needs.sync.outputs.changed == 'true' && !inputs.dry_run

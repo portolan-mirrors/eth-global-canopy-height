@@ -110,5 +110,7 @@ and never deletes. This repository does not use `portolan push`.
 ### Validation
 
 `python3 tests/run_all.py` after a build. `tests/test_doc_queries.py` runs the
-documented queries (published URLs, or `DOCS_BASE=catalog` before a publish).
+documented SQL, Python and bash recipes (published URLs, or `DOCS_BASE=catalog`
+before a publish; bash needs the GDAL command-line tools). The sync runs it
+weekly, and the publish workflow after each publish.
 Do not run `portolan check` with the data scope: it would read every tile.

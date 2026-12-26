@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Run every SQL and Python fence in the published docs; fail on an error or
-an empty result.
+"""Run every SQL, Python and bash fence in the published docs; fail on an
+error or an empty result.
 
 The docs under catalog/ are the only copy of the queries: this reads them
 from the Markdown. SQL runs in DuckDB (httpfs, spatial), Python in a
@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "catalog"
 PUBLIC = "https://data.source.coop/portolan-mirrors/eth-global-canopy-height"
 LOCAL = os.environ.get("DOCS_BASE")
-FENCE = re.compile(r"(<!-- no-rows -->\s*)?```(sql|python)\n(.*?)```", re.S)
+FENCE = re.compile(r"(<!-- no-rows -->\s*)?```(sql|python|bash)\n(.*?)```", re.S)
 
 
 def docs() -> list[Path]:
@@ -62,11 +62,14 @@ def run_sql(code: str) -> list:
     return result
 
 
-def run_python(code: str) -> int:
+def run_python(code: str, lang: str = "python") -> int:
+    """Run a Python or bash fence without credentials; the number of lines it
+    printed."""
     env = dict(os.environ, AWS_PROFILE="no-such-profile", AWS_CONFIG_FILE=os.devnull,
                AWS_SHARED_CREDENTIALS_FILE=os.devnull)
-    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                          env=env, timeout=600)
+    cmd = [sys.executable, "-c", code] if lang == "python" else \
+        ["bash", "-euo", "pipefail", "-c", code]
+    proc = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=600)
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.strip().splitlines()[-1] if proc.stderr else "failed")
     print("    " + proc.stdout.strip()[:300])
@@ -83,7 +86,7 @@ for path in docs():
         ran += 1
         try:
             result = run_sql(code) if lang == "sql" else None
-            rows = len(result) if lang == "sql" else run_python(code)
+            rows = len(result) if lang == "sql" else run_python(code, lang)
         except Exception as exc:  # noqa: BLE001 - report every failing fence
             failures.append(f"{where}: {exc}")
             continue
@@ -96,7 +99,7 @@ for path in docs():
 
 print(f"\n{ran} fence(s) run")
 if ran == 0:
-    failures.append("no SQL or Python fence found under catalog/")
+    failures.append("no SQL, Python or bash fence found under catalog/")
 if failures:
     print("\n".join(f"FAIL {f}" for f in failures))
     sys.exit(1)
