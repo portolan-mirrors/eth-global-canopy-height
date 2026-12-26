@@ -118,13 +118,6 @@ jobs:
         if: steps.detect.outputs.changed == 'true' && !inputs.dry_run
         run: python tools/publish_state.py --confirm
 
-      # Every run, changed or not: the documented SQL, Python and bash
-      # recipes against the published catalog and the copy's tiles, so a
-      # broken recipe or a moved copy fails the weekly run and opens the
-      # sync issue.
-      - name: Run the documented queries against the publication
-        run: python tests/test_doc_queries.py
-
   commit:
     needs: sync
     if: needs.sync.outputs.changed == 'true' && !inputs.dry_run
@@ -179,9 +172,45 @@ jobs:
           done
           exit 1
 
+  # Every publishing run, changed or not: the documented SQL, Python and
+  # bash recipes against the published catalog and the copy's tiles, so a
+  # broken recipe or a moved copy fails the weekly run and opens the sync
+  # issue. Its own job, after the commit, so a failing recipe cannot keep
+  # already-published metadata out of main.
+  docs:
+    needs: [sync, commit]
+    if: ${{ !cancelled() && needs.sync.result == 'success' && !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Install tooling
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet -r requirements.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gdal-bin
+
+      # The macrotile and block guides are git-ignored: generate them from
+      # the published state so their recipes run too.
+      - name: Build the tree from the published state
+        run: python tools/build_catalog.py --from-published
+
+      - name: Run the documented queries against the publication
+        run: python tests/test_doc_queries.py
+
   # One open issue per failure streak, closed by the next clean run.
   report:
-    needs: [sync, commit]
+    needs: [sync, commit, docs]
     # Only a sync that ran may open or close the issue: a branch dispatch skips it.
     if: always() && !inputs.dry_run && needs.sync.result != 'skipped'
     runs-on: ubuntu-24.04
