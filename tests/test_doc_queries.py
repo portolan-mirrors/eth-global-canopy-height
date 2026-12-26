@@ -65,8 +65,10 @@ def run_sql(code: str) -> list:
 def run_python(code: str, lang: str = "python") -> int:
     """Run a Python or bash fence without credentials; the number of lines it
     printed."""
-    env = dict(os.environ, AWS_PROFILE="no-such-profile", AWS_CONFIG_FILE=os.devnull,
-               AWS_SHARED_CREDENTIALS_FILE=os.devnull)
+    # As a reader runs them: no AWS variable at all. The publish job's OIDC
+    # credentials would otherwise make rasterio build a boto3 session.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
+    env.update(AWS_CONFIG_FILE=os.devnull, AWS_SHARED_CREDENTIALS_FILE=os.devnull)
     cmd = [sys.executable, "-c", code] if lang == "python" else \
         ["bash", "-euo", "pipefail", "-c", code]
     proc = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=600)
