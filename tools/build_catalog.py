@@ -268,7 +268,7 @@ def style_for(layer: str) -> dict:
         "version": 8,
         "name": VIEWS[layer],
         "metadata": {
-            "portolan:description": (
+            "description": (
                 f"{VIEWS[layer]} from the collection's RGBA overview COG, in the "
                 "legend's bins; no data is transparent. The overview is the low-zoom tier, "
                 "to zoom 9 (about 306 m). " + (
@@ -411,8 +411,8 @@ def collection_for(state: dict, cdir: Path, bbox: list[int], macros: list[str],
 
 # ---------------------------------------------------------------- subcatalogs
 
-def group_catalog(path: list[str], tiles: list[str], children: list[tuple[str, int]] | None
-                  ) -> dict:
+def group_catalog(path: list[str], tiles: list[str], children: list[tuple[str, int]] | None,
+                  updated: str) -> dict:
     up = "../" * len(path)
     name = path[-1]
     size = MACRO if len(path) == 1 else BLOCK
@@ -434,6 +434,7 @@ def group_catalog(path: list[str], tiles: list[str], children: list[tuple[str, i
         "stac_extensions": [PORTOLAN_SCHEMA],
         "id": "-".join([CID, *(p.lower() for p in path)]),
         "title": f"Canopy height 2020, {kind} {name}",
+        "updated": updated,
         "description": (f"The {len(tiles)} tiles of the map in the {size} x {size} degree "
                         f"{kind} {name} (longitude {lon} to {lon + size}, latitude {lat} to "
                         f"{lat + size}). Read the [agent guide](AGENTS.md) before you query."),
@@ -527,13 +528,13 @@ def build(from_published: bool = False) -> None:
         blocks = sorted({block(t) for t in mtiles}, key=order)
         mdir = cdir / macro.lower()
         bcounts = [(b, sum(1 for t in mtiles if block(t) == b)) for b in blocks]
-        dump(mdir / "catalog.json", group_catalog([macro], mtiles, bcounts))
+        dump(mdir / "catalog.json", group_catalog([macro], mtiles, bcounts, state["synced"]))
         for name, body in zip(("README.md", "AGENTS.md"), text.group_docs([macro], mtiles)):
             write_text(mdir / name, body)
         for b in blocks:
             btiles = [t for t in mtiles if block(t) == b]
             bdir = mdir / b.lower()
-            dump(bdir / "catalog.json", group_catalog([macro, b], btiles, None))
+            dump(bdir / "catalog.json", group_catalog([macro, b], btiles, None, state["synced"]))
             for name, body in zip(("README.md", "AGENTS.md"), text.group_docs([macro, b], btiles)):
                 write_text(bdir / name, body)
             for t in btiles:
@@ -552,7 +553,8 @@ def build(from_published: bool = False) -> None:
         if src.exists():
             producer.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, producer / name)
-    write_text(cdir / "README.md", text.collection_readme(state))
+    write_text(cdir / "README.md", text.collection_readme(
+        state, index_bytes=(cdir / "items.parquet").stat().st_size))
     write_text(cdir / "AGENTS.md", text.collection_agents(state))
     coll = collection_for(state, cdir, bbox, macros, counts)
     coll["assets"]["items"].update(hosted_file(cdir / "items.parquet"))

@@ -7,7 +7,7 @@ Every claim here is quoted from the producer or the paper, or measured. Every re
 - Two layers per tile: `height` (canopy top height, GEDI RH98, m) and `sd` (predictive standard deviation of that height, m). Both are uint8, whole metres. 255 is nodata in both (producer README.txt: "Nodata Value: 255").
 - CRS: EPSG:4326 (README.txt: "CRS: EPSG:4326 (geographic latitude/longitude)"). A pixel is 1/12000 degree, so it is 9.3 m wide at the equator and narrower toward the poles. Reproject before you measure areas.
 - Tiles: 3 x 3 degrees, 36000 x 36000 pixels, named by the south-west corner (`S03E009` covers longitude 9 to 12, latitude -3 to 0).
-- Extent: latitude -60 to 84. The tiles cover land only: 2,651 per layer.
+- The tiles cover land only; the sea has no tile. `collection.json` has the extent, and `SELECT count(*)` on the index the number of tiles.
 - The producer masked "built-up areas, snow, ice and permanent water bodies" with ESA WorldCover (paper, Methods). 0 m is a real value (no canopy), not nodata.
 - The paper reports weaker uncertainty calibration below 4 m standard deviation, and suggests filtering the most uncertain estimates. See the README.
 

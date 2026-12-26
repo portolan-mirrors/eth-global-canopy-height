@@ -4,7 +4,7 @@ Every claim here is quoted from a named source or measured from the data. The re
 
 ## Layout
 
-- One collection, `canopy-height-2020`. Its items are the producer's 3 x 3 degree tiles, 2,651 of them, grouped into 60 x 60 degree macrotiles and 12 x 12 degree blocks (subcatalogs that only group).
+- One collection, `canopy-height-2020`. Its items are the producer's 3 x 3 degree tiles, grouped into 60 x 60 degree macrotiles and 12 x 12 degree blocks (subcatalogs that only group).
 - Each item has two assets: `height` (canopy top height, m) and `sd` (predictive standard deviation, m). Both are uint8 COGs in EPSG:4326 at 1/12000 degree, with nodata 255.
 - `items.parquet` (stac-geoparquet) indexes every item. Query it rather than crawling the item JSON.
 - The asset hrefs point at the Boettiger Lab's copy on `https://s3-west.nrp-nautilus.io/public-land-cover/` (CORS, range reads), not at Source Cooperative. That copy is byte for byte the producer's files.

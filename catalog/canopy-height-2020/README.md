@@ -4,6 +4,26 @@
 
 Canopy top height for 2020 at 10 m, from the EcoVision Lab at ETH Zurich ([Lang et al. 2023](https://doi.org/10.1038/s41559-023-02206-6)). A deep learning model trained on GEDI lidar heights estimates height and its predictive standard deviation from Sentinel-2 images. One item per 3 x 3 degree tile (2,651), each with a `height` and an `sd` COG, the producer's files linked byte for byte from a copy that browsers can read. `items.parquet` indexes every tile, and three overview COGs (about 306 m) draw the height, the standard deviation and the relative uncertainty of the whole map.
 
+## What the map shows
+
+The map gives the height of the vegetation's top for every 10 m of land in 2020, with its own uncertainty. The paper's authors used it to find that "only 5% of the global landmass is covered by trees taller than 30 m", and that "only 34% of these tall canopies are located within protected areas". Their examples of what it shows range "from harvesting patterns from forestry in Washington state, United States (A), through gallery forests along permanent rivers and ground water in the forest–savannah of northern Cameroon (B), to dense tropical broadleaf forest in Borneo, Malaysia (C)". The thumbnail frames the first of these, western Washington: the patchwork of forestry plots west of the Cascades beside the tall forest of the Olympic Peninsula.
+
+## Quickstart
+
+Find the tile under a point in the index, then read the height there with one range request. The [agent guide](AGENTS.md) has the columns, the quirks and more recipes.
+
+```python
+import duckdb, rasterio
+lon, lat = 11.6, -0.2  # central Gabon
+[(href,)] = duckdb.sql(f"""
+    SELECT assets.height.href
+    FROM read_parquet('https://data.source.coop/portolan-mirrors/eth-global-canopy-height/canopy-height-2020/items.parquet')
+    WHERE bbox.xmin <= {lon} AND bbox.xmax > {lon} AND bbox.ymin <= {lat} AND bbox.ymax > {lat}
+""").fetchall()
+with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR'), rasterio.open(href) as src:
+    print(href.rsplit('/', 1)[1], next(src.sample([(lon, lat)]))[0], 'm')
+```
+
 ## What the layers mean
 
 Quoted from [Lang et al. (2023)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10627820/):
@@ -29,7 +49,7 @@ Canopy top height (`height`, the default style):
 
 | Value (m) | Colour | Label |
 |---|---|---|
-| 0 to 0 | `#f3efdc` | 0 m (no canopy) |
+| 0 | `#f3efdc` | 0 m (no canopy) |
 | 1 to 4 | `#dfe6a8` | 1 to 4 m |
 | 5 to 9 | `#b5d47e` | 5 to 9 m |
 | 10 to 14 | `#80bc63` | 10 to 14 m |
@@ -73,7 +93,7 @@ Uses the paper names:
 
 - Carbon: "Canopy-top height is an important indicator of biomass and the associated, global aboveground carbon stock".
 - Biodiversity: canopy height models "directly characterize habitat heterogeneity", and "canopy height has been ranked as a high-priority biodiversity variable to be observed from space".
-- Conservation: the authors used the map to find that "only 5% of the global landmass is covered by trees taller than 30 m" and "only 34% of these tall canopies are located within protected areas".
+- Conservation: "canopy height and its spatial homogeneity can serve as an ecological indicator to identify forest areas with high integrity and conservation value".
 
 Biases the paper names:
 
@@ -88,7 +108,7 @@ Uses to avoid, and why:
 
 ## Measured from the overview grid
 
-`tools/make_overview.py grid` reads every tile at 1125 x 1125 pixels (the tiles' fifth internal overview, about 296 m). Over the pixels with a value in that grid:
+`tools/make_overview.py grid` reads every tile at 1125 x 1125 pixels (the tiles' fifth internal overview, about 296 m). These are shares of pixels, not of area: a pixel of a degree grid (or of Web Mercator, for the relative uncertainty) covers less ground toward the poles, so boreal and tundra land weighs more here than on the ground. The paper's 5% of the landmass is an area share. Over the pixels with a value in that grid:
 
 - 29.2% have a height of 0 m, and 4.8% have 30 m or more.
 - 45.2% have a standard deviation under 4 m, the range where the paper reports weaker calibration.
@@ -105,7 +125,7 @@ The internal overviews are the producer's, and the producer does not state how t
 | `overview-height` | this catalog, `overview-height.tif` | 896 MB |
 | `overview-sd` | this catalog, `overview-sd.tif` | 944 MB |
 | `overview-relsd` | this catalog, `overview-relsd.tif` | 822 MB |
-| `items` | this catalog, `items.parquet` | |
+| `items` | this catalog, `items.parquet` (one row per item) | 682 kB |
 
 ## Provenance
 

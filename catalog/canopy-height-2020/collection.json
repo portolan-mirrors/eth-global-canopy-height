@@ -3591,8 +3591,8 @@
       ],
       "title": "Canopy top height",
       "description": "MapLibre style over overview-height.tif (cog:// protocol), in the legend's bins; no data is transparent.",
-      "file:size": 2046,
-      "file:checksum": "12202f444cc76178ba1b133149e780b7bb569a14751ec50b5ccb95efa13c8b090f20"
+      "file:size": 2037,
+      "file:checksum": "1220d206c10abd39305107b2e64bb564251cae9df1c293cb6495a683bc34d0c2b3a2"
     },
     "style-sd": {
       "href": "./styles/sd.json",
@@ -3602,8 +3602,8 @@
       ],
       "title": "Predictive standard deviation of canopy height",
       "description": "MapLibre style over overview-sd.tif (cog:// protocol), in the legend's bins; no data is transparent.",
-      "file:size": 1927,
-      "file:checksum": "12205bd6527fa516d451f5f8df861c43349294c4d509025068ac0cdccf5a4ba34f56"
+      "file:size": 1918,
+      "file:checksum": "1220d12b176ff3fff73950ba7178f1b2bbb3f6e4a22c515ecc98f26751a9c062cba3"
     },
     "style-relsd": {
       "href": "./styles/relsd.json",
@@ -3613,8 +3613,8 @@
       ],
       "title": "Relative uncertainty (standard deviation as a share of height)",
       "description": "MapLibre style over overview-relsd.tif (cog:// protocol), in the legend's bins; no data is transparent.",
-      "file:size": 1835,
-      "file:checksum": "12207b22af34f03a64ce668727e7905a8afea2a9b9f09e1ac9975b08a992ac0ef96a"
+      "file:size": 1826,
+      "file:checksum": "12200f65b11104a1c050b89cec29f0bab086e4cac7a976fb8254cab8fc851545e1af"
     },
     "thumbnail": {
       "href": "./thumbnail.png",

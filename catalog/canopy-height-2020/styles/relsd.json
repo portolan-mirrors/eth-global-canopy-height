@@ -2,7 +2,7 @@
   "version": 8,
   "name": "Relative uncertainty (standard deviation as a share of height)",
   "metadata": {
-    "portolan:description": "Relative uncertainty (standard deviation as a share of height) from the collection's RGBA overview COG, in the legend's bins; no data is transparent. The overview is the low-zoom tier, to zoom 9 (about 306 m). There is no 10 m tile of this ratio: compute it from an item's height and sd assets, as the agent guide shows. Needs maplibre-cog-protocol for cog:// sources.",
+    "description": "Relative uncertainty (standard deviation as a share of height) from the collection's RGBA overview COG, in the legend's bins; no data is transparent. The overview is the low-zoom tier, to zoom 9 (about 306 m). There is no 10 m tile of this ratio: compute it from an item's height and sd assets, as the agent guide shows. Needs maplibre-cog-protocol for cog:// sources.",
     "portolan:legend": [
       {
         "label": "under 10%",

@@ -2,7 +2,7 @@
   "version": 8,
   "name": "Predictive standard deviation of canopy height",
   "metadata": {
-    "portolan:description": "Predictive standard deviation of canopy height from the collection's RGBA overview COG, in the legend's bins; no data is transparent. The overview is the low-zoom tier, to zoom 9 (about 306 m). Above it the 10 m pixels are the items' COGs: each item page draws its tile with the same bins (the item's `renders`), and a collection-wide mosaic is keyed by `items.parquet`. Needs maplibre-cog-protocol for cog:// sources.",
+    "description": "Predictive standard deviation of canopy height from the collection's RGBA overview COG, in the legend's bins; no data is transparent. The overview is the low-zoom tier, to zoom 9 (about 306 m). Above it the 10 m pixels are the items' COGs: each item page draws its tile with the same bins (the item's `renders`), and a collection-wide mosaic is keyed by `items.parquet`. Needs maplibre-cog-protocol for cog:// sources.",
     "portolan:legend": [
       {
         "label": "0 to 1 m",

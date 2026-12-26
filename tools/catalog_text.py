@@ -49,7 +49,8 @@ def legend_table(layer: str) -> str:
     rows = [f"| Value ({unit}) | Colour | Label |", "|---|---|---|"]
     for lo, hi, colour, label in BINS[layer]:
         top = "254" if hi == 255 else str(hi - 1)
-        rows.append(f"| {lo} to {top} | `{colour}` | {label} |")
+        values = str(lo) if top == str(lo) else f"{lo} to {top}"
+        rows.append(f"| {values} | `{colour}` | {label} |")
     if layer == "relsd":
         rows.append("| none | transparent | height under 1 m, or no data |")
     else:
@@ -137,8 +138,8 @@ def root_agents(state: dict) -> str:
         "## Layout",
         "",
         f"- One collection, `{CID}`. Its items are the producer's 3 x 3 degree tiles, "
-        f"{len(state['tiles']):,} of them, grouped into 60 x 60 degree macrotiles and 12 x 12 "
-        "degree blocks (subcatalogs that only group).",
+        "grouped into 60 x 60 degree macrotiles and 12 x 12 degree blocks (subcatalogs that "
+        "only group).",
         "- Each item has two assets: `height` (canopy top height, m) and `sd` (predictive "
         "standard deviation, m). Both are uint8 COGs in EPSG:4326 at 1/12000 degree, with "
         "nodata 255.",
@@ -194,7 +195,7 @@ def collection_description(state: dict) -> str:
         "the [agent guide](AGENTS.md) before you query.")
 
 
-def collection_readme(state: dict) -> str:
+def collection_readme(state: dict, index_bytes: int | None = None) -> str:
     t = totals(state)
     verify = state.get("verify", {})
     hist = state.get("overview_grid", {})
@@ -205,6 +206,37 @@ def collection_readme(state: dict) -> str:
         "",
         collection_description(state).replace(
             " Read the [agent guide](AGENTS.md) before you query.", ""),
+        "",
+        "## What the map shows",
+        "",
+        "The map gives the height of the vegetation's top for every 10 m of land in 2020, "
+        "with its own uncertainty. The paper's authors used it to find that \"only 5% of the "
+        "global landmass is covered by trees taller than 30 m\", and that \"only 34% of "
+        "these tall canopies are located within protected areas\". Their examples of what "
+        "it shows range \"from harvesting patterns from forestry in Washington state, United "
+        "States (A), through gallery forests along permanent rivers and ground water in the "
+        "forest–savannah of northern Cameroon (B), to dense tropical broadleaf forest in "
+        "Borneo, Malaysia (C)\". The thumbnail frames the first of these, western "
+        "Washington: the patchwork of forestry plots west of the Cascades beside the tall "
+        "forest of the Olympic Peninsula.",
+        "",
+        "## Quickstart",
+        "",
+        "Find the tile under a point in the index, then read the height there with one "
+        "range request. The [agent guide](AGENTS.md) has the columns, the quirks and more "
+        "recipes.",
+        "",
+        "```python",
+        "import duckdb, rasterio",
+        f"lon, lat = {EX_LON}, {EX_LAT}  # central Gabon",
+        "[(href,)] = duckdb.sql(f\"\"\"",
+        "    SELECT assets.height.href",
+        f"    FROM read_parquet('{PUBLIC}/{CID}/items.parquet')",
+        "    WHERE bbox.xmin <= {lon} AND bbox.xmax > {lon} AND bbox.ymin <= {lat} AND bbox.ymax > {lat}",
+        "\"\"\").fetchall()",
+        "with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR'), rasterio.open(href) as src:",
+        "    print(href.rsplit('/', 1)[1], next(src.sample([(lon, lat)]))[0], 'm')",
+        "```",
         "",
         "## What the layers mean",
         "",
@@ -269,9 +301,9 @@ def collection_readme(state: dict) -> str:
         "- Biodiversity: canopy height models \"directly characterize habitat "
         "heterogeneity\", and \"canopy height has been ranked as a high-priority "
         "biodiversity variable to be observed from space\".",
-        "- Conservation: the authors used the map to find that \"only 5% of the global "
-        "landmass is covered by trees taller than 30 m\" and \"only 34% of these tall "
-        "canopies are located within protected areas\".",
+        "- Conservation: \"canopy height and its spatial homogeneity can serve as an "
+        "ecological indicator to identify forest areas with high integrity and conservation "
+        "value\".",
         "",
         "Biases the paper names:",
         "",
@@ -301,8 +333,11 @@ def collection_readme(state: dict) -> str:
             "## Measured from the overview grid",
             "",
             "`tools/make_overview.py grid` reads every tile at 1125 x 1125 pixels (the "
-            "tiles' fifth internal overview, about 296 m). Over the pixels with a value in "
-            "that grid:",
+            "tiles' fifth internal overview, about 296 m). These are shares of pixels, not of "
+            "area: a pixel of a degree grid (or of Web Mercator, for the relative "
+            "uncertainty) covers less ground toward the poles, so boreal and tundra land "
+            "weighs more here than on the ground. The paper's 5% of the landmass is an area "
+            "share. Over the pixels with a value in that grid:",
             "",
             f"- {share(h, 0, 1):.1f}% have a height of 0 m, and {share(h, 30, 255):.1f}% "
             "have 30 m or more.",
@@ -336,7 +371,8 @@ def collection_readme(state: dict) -> str:
             lines.append(f"| `overview-{layer}` | this catalog, `overview-{layer}.tif` | "
                          f"{ov['size'] / 1e6:,.0f} MB |")
     lines += [
-        "| `items` | this catalog, `items.parquet` | |",
+        "| `items` | this catalog, `items.parquet` (one row per item) | " +
+        (f"{index_bytes / 1e3:,.0f} kB |" if index_bytes else "|"),
         "",
         "## Provenance",
         "",
@@ -390,8 +426,8 @@ def collection_agents(state: dict) -> str:
         "the poles. Reproject before you measure areas.",
         "- Tiles: 3 x 3 degrees, 36000 x 36000 pixels, named by the south-west corner "
         f"(`{EX_TILE}` covers longitude 9 to 12, latitude -3 to 0).",
-        f"- Extent: latitude -60 to 84. The tiles cover land only: {len(state['tiles']):,} "
-        "per layer.",
+        "- The tiles cover land only; the sea has no tile. `collection.json` has the extent, "
+        "and `SELECT count(*)` on the index the number of tiles.",
         "- The producer masked \"built-up areas, snow, ice and permanent water bodies\" with "
         "ESA WorldCover (paper, Methods). 0 m is a real value (no canopy), not nodata.",
         "- The paper reports weaker uncertainty calibration below 4 m standard deviation, "
